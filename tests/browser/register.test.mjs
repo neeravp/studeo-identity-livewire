@@ -161,15 +161,39 @@ test('R8 a second press of the button while the first is on its way sends nothin
     await page.route('**/register', async (route) => {
         if (route.request().method() === 'POST') {
             posts += 1;
-            await new Promise((resolve) => setTimeout(resolve, 2500));
         }
 
         await route.continue();
     });
 
-    await page.click('#register-submit', { noWaitAfter: true });
-    expect(await page.evaluate(() => document.querySelector('#register-submit')?.getAttribute('aria-busy'))).toBe('true');
-    await page.evaluate(() => document.querySelector('#register-form')?.requestSubmit());
+    const probe = await page.evaluate(() => {
+        const form = document.querySelector('#register-form');
+        const button = document.querySelector('#register-submit');
+        let secondCancelled = null;
+        let submits = 0;
+
+        document.addEventListener('submit', (event) => {
+            if (event.target !== form) {
+                return;
+            }
+
+            submits += 1;
+
+            if (submits === 2) {
+                secondCancelled = event.defaultPrevented;
+            }
+        });
+
+        button?.click();
+
+        const busy = button?.getAttribute('aria-busy') ?? null;
+
+        form?.requestSubmit();
+
+        return { busy, submits, secondCancelled };
+    });
+
+    expect(probe).toEqual({ busy: 'true', submits: 2, secondCancelled: true });
     await expect(page).not.toHaveURL(/\/register$/);
     expect(posts).toBe(1);
 });

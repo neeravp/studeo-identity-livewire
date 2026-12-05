@@ -280,20 +280,40 @@ test('P14 a second press while the first request is on its way sends nothing, an
     await page.goto('/forgot-password');
 
     let posts = 0;
+    let release = () => {};
+    let markSeen = () => {};
+    const hold = new Promise((resolve) => {
+        release = resolve;
+    });
+    const seen = new Promise((resolve) => {
+        markSeen = resolve;
+    });
 
     await page.route('**/forgot-password', async (route) => {
         if (route.request().method() === 'POST') {
             posts += 1;
-            await new Promise((resolve) => setTimeout(resolve, 2500));
+
+            if (posts === 1) {
+                markSeen();
+                await hold;
+            }
         }
 
         await route.continue();
     });
 
     await page.fill('#forgot_email', user.email);
-    await page.click('#forgot-submit');
-    expect(await page.evaluate(() => document.querySelector('#forgot-submit')?.getAttribute('aria-busy'))).toBe('true');
-    await page.evaluate(() => document.querySelector('#forgot-form')?.requestSubmit());
+
+    try {
+        await page.click('#forgot-submit');
+        await seen;
+        expect(await page.evaluate(() => document.querySelector('#forgot-submit')?.getAttribute('aria-busy'))).toBe('true');
+        await page.evaluate(() => document.querySelector('#forgot-form')?.requestSubmit());
+        await page.waitForTimeout(100);
+    } finally {
+        release();
+    }
+
     await expect(page.locator('[data-identity-outcome="sent"]')).toBeVisible();
     expect(posts).toBe(1);
     await expect(page.locator('#forgot-submit')).not.toHaveAttribute('aria-busy', 'true');

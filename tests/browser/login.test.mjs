@@ -77,16 +77,39 @@ test('L4 a second press of the button while the first is on its way sends nothin
     await page.route('**/login', async (route) => {
         if (route.request().method() === 'POST') {
             posts += 1;
-            await new Promise((resolve) => setTimeout(resolve, 2500));
         }
 
         await route.continue();
     });
 
-    await page.click('#login-submit', { noWaitAfter: true });
-    // Read the page directly: a locator waits for the navigation that the first press has started.
-    expect(await page.evaluate(() => document.querySelector('#login-submit')?.getAttribute('aria-busy'))).toBe('true');
-    await page.evaluate(() => document.querySelector('#login-form')?.requestSubmit());
+    const probe = await page.evaluate(() => {
+        const form = document.querySelector('#login-form');
+        const button = document.querySelector('#login-submit');
+        let secondCancelled = null;
+        let submits = 0;
+
+        document.addEventListener('submit', (event) => {
+            if (event.target !== form) {
+                return;
+            }
+
+            submits += 1;
+
+            if (submits === 2) {
+                secondCancelled = event.defaultPrevented;
+            }
+        });
+
+        button?.click();
+
+        const busy = button?.getAttribute('aria-busy') ?? null;
+
+        form?.requestSubmit();
+
+        return { busy, submits, secondCancelled };
+    });
+
+    expect(probe).toEqual({ busy: 'true', submits: 2, secondCancelled: true });
     await expect(page).toHaveURL(/\/dashboard$/);
     expect(posts).toBe(1);
 });
