@@ -1,0 +1,12 @@
+providers:
+  - Livewire\LivewireServiceProvider
+  - Laravel\Fortify\FortifyServiceProvider
+  - Laravel\Passkeys\PasskeysServiceProvider
+  - Studeo\IdentityLivewire\Tests\Support\TestConfiguration
+  - Studeo\Images\ImagesServiceProvider
+  - Studeo\Identity\IdentityServiceProvider
+  - Studeo\BladeUi\BladeUiServiceProvider
+  - Studeo\IdentityLivewire\IdentityLivewireServiceProvider
+env:
+  DB_CONNECTION: sqlite
+  DB_DATABASE: ':memory:'

@@ -1,0 +1,60 @@
+{
+    "name": "studeo/identity-livewire",
+    "description": "The Livewire 4 frontend of studeo/identity.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.4",
+        "illuminate/support": "^13.0",
+        "livewire/livewire": "^4.4",
+        "studeo/blade-ui": "^0.1",
+        "studeo/identity": "^0.1"
+    },
+    "require-dev": {
+        "larastan/larastan": "^3.13",
+        "laravel/pint": "^1.27",
+        "orchestra/testbench": "^11.0",
+        "pestphp/pest": "^5.2",
+        "pestphp/pest-plugin-laravel": "^5.0",
+        "phpstan/phpstan": "<2.3.6",
+        "studeo/check": "^0.1.0"
+    },
+    "conflict": {
+        "studeo/identity-inertia-vue": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "Studeo\\IdentityLivewire\\": ""
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Studeo\\IdentityLivewire\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Studeo\\IdentityLivewire\\IdentityLivewireServiceProvider"
+            ]
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "scripts": {
+        "test": [
+            "pest",
+            "@test:mysql"
+        ],
+        "test:mysql": "pest -c phpunit.mysql.xml.dist",
+        "browser": "npx playwright install chromium firefox webkit && npm run test:browser --",
+        "check": "vendor/bin/check",
+        "analyse": "phpstan analyse --memory-limit=1G",
+        "pint": "pint --dirty --format agent",
+        "lint": "pint --test"
+    }
+}

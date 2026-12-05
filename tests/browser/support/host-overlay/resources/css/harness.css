@@ -1,0 +1,5 @@
+@import "tailwindcss" source(none);
+@import "../../vendor/studeo/blade-ui/resources/css/studeo.css";
+@source "../views";
+@source "../../vendor/studeo/blade-ui/resources/views/components";
+@source "../../vendor/studeo/identity-livewire/resources/views";

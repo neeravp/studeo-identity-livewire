@@ -1,0 +1,1 @@
+<div id="counter"><p>Count: {{ $count }}</p><button type="button" wire:click="increment">Add</button></div>
