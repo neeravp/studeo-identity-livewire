@@ -103,12 +103,19 @@ test('A3b on a wide window the menu sits under the avatar, ending where the avat
     await page.setViewportSize({ width: 1800, height: 800 });
     await page.goto('/identity/account/profile');
     await page.click('#account-menu-button');
+    await expect(page.locator('#account-menu')).toBeVisible();
 
-    const menu = await page.locator('#account-menu').boundingBox();
-    const button = await page.locator('#account-menu-button').boundingBox();
+    await expect.poll(async () => {
+        const menu = await page.locator('#account-menu').boundingBox();
+        const button = await page.locator('#account-menu-button').boundingBox();
 
-    expect(Math.abs((menu.x + menu.width) - (button.x + button.width)), 'the right edge of the menu is the right edge of the avatar').toBeLessThanOrEqual(1);
-    expect(menu.y, 'under the header').toBeGreaterThanOrEqual(button.y + button.height - 1);
+        return Boolean(
+            menu
+            && button
+            && Math.abs((menu.x + menu.width) - (button.x + button.width)) <= 1
+            && menu.y >= button.y + button.height - 1,
+        );
+    }, 'the menu sits under the avatar, ending where the avatar ends').toBe(true);
 });
 
 test('A4 on a phone the avatar opens a sheet the full height under the header, with the links and Sign out at the bottom, and the page behind is blurred', async ({ page, browserName }) => {

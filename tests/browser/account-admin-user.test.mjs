@@ -137,9 +137,13 @@ test('U5 the page of a user fits a phone and the delete dialog fits it too', asy
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'no horizontal scroll').toBe(true);
 
     await page.click('[data-identity-user-delete]');
-    const box = await page.locator('#admin-user-delete-dialog').boundingBox();
-    expect(box.x).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width).toBeLessThanOrEqual(375);
+    await expect(page.locator('#admin-user-delete-dialog')).toBeVisible();
+
+    await expect.poll(async () => {
+        const box = await page.locator('#admin-user-delete-dialog').boundingBox();
+
+        return Boolean(box && box.x >= 0 && box.x + box.width <= 375);
+    }, 'the delete dialog fits the phone viewport').toBe(true);
 });
 
 test('U6 a user who is not an administrator is refused the page of a user and the hand-over', async ({ page, browserName }) => {

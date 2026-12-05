@@ -265,8 +265,11 @@ test.describe('a phone', () => {
         await expect.poll(() => scroller.evaluate((element) => element.scrollLeft), 'the table scrolls sideways').toBeGreaterThan(0);
 
         const button = page.locator('[data-identity-user-resend]');
-        const box = await button.boundingBox();
-        expect(box && box.x >= 0 && box.x + box.width <= 390, 'the button is inside the window once it is scrolled to').toBe(true);
+        await expect.poll(async () => {
+            const box = await button.boundingBox();
+
+            return Boolean(box && box.x >= 0 && box.x + box.width <= 390);
+        }, 'the button is inside the window once it is scrolled to').toBe(true);
 
         await button.click();
         await confirmInDialog(page);
