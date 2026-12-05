@@ -197,6 +197,14 @@ async function send(form: HTMLFormElement): Promise<void> {
 }
 
 function onSubmit(event: Event): void {
+    const submitted = (event.target as Element | null)?.closest<HTMLFormElement>('form');
+
+    if (submitted !== null && submitted !== undefined) {
+        for (const block of submitted.querySelectorAll<HTMLElement>('[data-identity-live]')) {
+            window.clearTimeout(timers.get(block));
+        }
+    }
+
     const form = (event.target as Element | null)?.closest<HTMLFormElement>('form[data-identity-form]');
 
     if (form === null || form === undefined) {
@@ -337,13 +345,25 @@ function onInput(event: Event): void {
     }
 }
 
-function onFocusOut(event: Event): void {
+function onFocusOut(event: FocusEvent): void {
     const block = (event.target as Element | null)?.closest<HTMLElement>('[data-identity-live]');
 
-    if (block !== null && block !== undefined) {
-        window.clearTimeout(timers.get(block));
-        void check(block, event);
+    if (block === null || block === undefined) {
+        return;
     }
+
+    window.clearTimeout(timers.get(block));
+
+    const related = event.relatedTarget;
+    const confirming = document.querySelector<HTMLDialogElement>('dialog[data-identity-confirm-dialog]')?.open === true;
+    const toConfirm = related instanceof Element && related.closest('dialog[data-identity-confirm-dialog]') !== null;
+    const toSubmit = related instanceof HTMLButtonElement && related.type === 'submit' && related.form === block.closest('form');
+
+    if (confirming || toConfirm || toSubmit) {
+        return;
+    }
+
+    void check(block, event);
 }
 
 // ---- the page: the error summary takes the focus when the page is shown, and a page that the browser restores from its cache is not busy ----
@@ -530,6 +550,10 @@ if (document.documentElement.dataset.identityScript === undefined) {
                     return;
                 }
 
+                for (const block of document.querySelectorAll<HTMLElement>('[data-identity-live]')) {
+                    window.clearTimeout(timers.get(block));
+                }
+
                 const stopped = Array.from(request.messages).flatMap((message) => Array.from(message.actions).map((action) => ({ component: message.component, action })));
 
                 dialog.addEventListener(
@@ -543,9 +567,12 @@ if (document.documentElement.dataset.identityScript === undefined) {
                     },
                     { once: true },
                 );
-                dialog.returnValue = '';
-                dialog.showModal();
-                dialog.querySelector<HTMLInputElement>('input[name="password"]')?.focus();
+
+                if (! dialog.open) {
+                    dialog.returnValue = '';
+                    dialog.showModal();
+                    dialog.querySelector<HTMLInputElement>('input[name="password"]')?.focus();
+                }
             });
         });
     };

@@ -840,6 +840,8 @@ async function send(form) {
 	reset(form);
 }
 function onSubmit(event) {
+	const submitted = event.target?.closest("form");
+	if (submitted !== null && submitted !== void 0) for (const block of submitted.querySelectorAll("[data-identity-live]")) window.clearTimeout(timers.get(block));
 	const form = event.target?.closest("form[data-identity-form]");
 	if (form === null || form === void 0) return;
 	if (submitting.has(form)) {
@@ -917,10 +919,14 @@ function onInput(event) {
 }
 function onFocusOut(event) {
 	const block = event.target?.closest("[data-identity-live]");
-	if (block !== null && block !== void 0) {
-		window.clearTimeout(timers.get(block));
-		check(block, event);
-	}
+	if (block === null || block === void 0) return;
+	window.clearTimeout(timers.get(block));
+	const related = event.relatedTarget;
+	const confirming = document.querySelector("dialog[data-identity-confirm-dialog]")?.open === true;
+	const toConfirm = related instanceof Element && related.closest("dialog[data-identity-confirm-dialog]") !== null;
+	const toSubmit = related instanceof HTMLButtonElement && related.type === "submit" && related.form === block.closest("form");
+	if (confirming || toConfirm || toSubmit) return;
+	check(block, event);
 }
 /**
 * A button with `data-identity-copy="<selector>"` copies the text of that element to the clipboard (one line for each item of a list) and says so for two
@@ -1027,6 +1033,7 @@ if (document.documentElement.dataset.identityScript === void 0) {
 					window.location.reload();
 					return;
 				}
+				for (const block of document.querySelectorAll("[data-identity-live]")) window.clearTimeout(timers.get(block));
 				const stopped = Array.from(request.messages).flatMap((message) => Array.from(message.actions).map((action) => ({
 					component: message.component,
 					action
@@ -1034,9 +1041,11 @@ if (document.documentElement.dataset.identityScript === void 0) {
 				dialog.addEventListener("close", () => {
 					if (dialog.returnValue === "confirmed") for (const { component, action } of stopped) window.Livewire?.fireAction?.(component, action.name, action.params, action.metadata);
 				}, { once: true });
-				dialog.returnValue = "";
-				dialog.showModal();
-				dialog.querySelector("input[name=\"password\"]")?.focus();
+				if (!dialog.open) {
+					dialog.returnValue = "";
+					dialog.showModal();
+					dialog.querySelector("input[name=\"password\"]")?.focus();
+				}
 			});
 		});
 	};
